@@ -32,7 +32,7 @@ All project documents are in the [`docs`](docs/README.md) folder.
 
 | Phase | Link |
 |---|---|
-| Project Planning and Management | [docs/01-project-planning-management](docs/Project Planning & Requirements/01-Project-Planning-and-Management.md) |
+| Project Planning and Management | [docs/01-project-planning-management]() |
 | Literature Review | [docs/02-literature-review](docs/02-literature-review) |
 | Requirements Gathering | [docs/03-requirements-gathering](docs/03-requirements-gathering) |
 
