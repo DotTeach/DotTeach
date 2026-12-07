@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="DotTeach.API/DotTeach.API.csproj" />
+  <Project Path="DotTeach.Application/DotTeach.Application.csproj" />
+  <Project Path="DotTeach.Domain/DotTeach.Domain.csproj" />
+  <Project Path="DotTeach.Infrastructure/DotTeach.Infrastructure.csproj" />
+</Solution>

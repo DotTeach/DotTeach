@@ -1,0 +1,6 @@
+@DotTeach.API_HostAddress = http://localhost:5298
+
+GET {{DotTeach.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,40 @@
+using DotTeach.Application.Common.Models;
+using DotTeach.Application.Interfaces;
+using DotTeach.Infrastructure.Authentication;
+using DotTeach.Infrastructure.Persistence;
+using DotTeach.Infrastructure.Persistence.Repositories;
+using DotTeach.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DotTeach.Infrastructure;
+
+public static class InfrastructureServiceRegistration
+{
+    public static IServiceCollection AddInfrastructureServices(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+
+        var jwtSettings = new JwtSettings
+        {
+            SecretKey = configuration["JwtSettings:SecretKey"]
+                ?? throw new InvalidOperationException("JWT SecretKey is missing in configuration."),
+            Issuer = configuration["JwtSettings:Issuer"] ?? "DotTeach.API",
+            Audience = configuration["JwtSettings:Audience"] ?? "DotTeach.Client",
+            ExpiryInMinutes = int.TryParse(configuration["JwtSettings:ExpiryInMinutes"], out var mins) ? mins : 60
+        };
+
+        services.AddSingleton(jwtSettings);
+        services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        return services;
+    }
+}

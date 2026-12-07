@@ -1,0 +1,1 @@
+using DotTeach.Application.DTOs.Auth; namespace DotTeach.Application.Interfaces; public interface IAuthService { Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request, CancellationToken ct = default); Task<AuthResponseDto> LoginAsync(LoginRequestDto request, CancellationToken ct = default); }
