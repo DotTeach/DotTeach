@@ -21,26 +21,24 @@ public class CategoryService : ICategoryService
         var categories = await _unitOfWork.Repository<Category>()
             .Query()
             .AsNoTracking()
-            .Include(c => c.SubCategories)
             .OrderBy(c => c.CategoryName)
             .ToListAsync(ct);
 
-        CategoryDto Map(Category category)
+        var childrenLookup = categories
+            .Where(c => c.ParentCategoryID.HasValue)
+            .ToLookup(c => c.ParentCategoryID!.Value);
+
+        CategoryDto Map(Category category) => new()
         {
-            var subCategories = category.SubCategories
+            CategoryID = category.CategoryID,
+            CategoryName = category.CategoryName,
+            Slug = category.Slug,
+            ParentCategoryID = category.ParentCategoryID,
+            SubCategories = childrenLookup[category.CategoryID]
                 .OrderBy(c => c.CategoryName)
                 .Select(Map)
-                .ToList();
-
-            return new CategoryDto
-            {
-                CategoryID = category.CategoryID,
-                CategoryName = category.CategoryName,
-                Slug = category.Slug,
-                ParentCategoryID = category.ParentCategoryID,
-                SubCategories = subCategories
-            };
-        }
+                .ToList()
+        };
 
         return categories
             .Where(c => c.ParentCategoryID is null)
