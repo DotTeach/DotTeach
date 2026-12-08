@@ -35,6 +35,12 @@ public static class InfrastructureServiceRegistration
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IUserProfileService, UserProfileService>();
+        services.AddScoped<ICourseBuilderService, CourseBuilderService>();
+        services.AddScoped<ICourseWorkflowService, CourseWorkflowService>();
+        services.AddScoped<ICourseCatalogService, CourseCatalogService>();
+
         return services;
     }
 }

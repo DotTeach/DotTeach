@@ -24,11 +24,6 @@ builder.Services.AddSingleton<IEmailService, EmailService>();
 builder.Services.AddHostedService<EmailBackgroundService>();
 
 builder.Services.AddScoped<IAdminModerationService, AdminModerationService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-builder.Services.AddScoped<IUserProfileService, UserProfileService>();
-builder.Services.AddScoped<ICourseBuilderService, CourseBuilderService>();
-builder.Services.AddScoped<ICourseWorkflowService, CourseWorkflowService>();
-builder.Services.AddScoped<ICourseCatalogService, CourseCatalogService>();
 
 var app = builder.Build();
 
