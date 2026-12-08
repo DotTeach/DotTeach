@@ -26,6 +26,7 @@ builder.Services.AddHostedService<EmailBackgroundService>();
 builder.Services.AddScoped<IAdminModerationService, AdminModerationService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IUserProfileService, UserProfileService>();
+builder.Services.AddScoped<ICourseBuilderService, CourseBuilderService>();
 
 var app = builder.Build();
 
