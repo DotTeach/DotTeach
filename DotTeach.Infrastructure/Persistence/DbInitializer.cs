@@ -15,6 +15,8 @@ public static class DbInitializer
         var config = services.GetRequiredService<IConfiguration>();
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
 
+        await db.Database.MigrateAsync(ct);
+
         await SeedAdminAsync(db, config, logger, isDevelopment, ct);
         await SeedCategoriesAsync(db, logger, ct);
         await SeedBadgesAsync(db, logger, ct);
