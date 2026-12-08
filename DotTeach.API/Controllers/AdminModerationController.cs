@@ -1,5 +1,7 @@
 ﻿using System.Security.Claims;
+using DotTeach.Application.Common.Models;
 using DotTeach.Application.DTOs.Admin;
+using DotTeach.Application.DTOs.Courses;
 using DotTeach.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +14,53 @@ namespace DotTeach.API.Controllers;
 public class AdminModerationController : ControllerBase
 {
     private readonly IAdminModerationService _service;
+    private readonly ICourseWorkflowService _courseWorkflow;
 
-    public AdminModerationController(IAdminModerationService service) => _service = service;
+    public AdminModerationController(IAdminModerationService service, ICourseWorkflowService courseWorkflow)
+    {
+        _service = service;
+        _courseWorkflow = courseWorkflow;
+    }
+
+    [HttpGet("courses/pending")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<CourseReviewDto>>>> GetPendingCourses(CancellationToken ct)
+    {
+        var courses = await _courseWorkflow.GetPendingAsync(ct);
+        return Ok(ApiResponse<IReadOnlyList<CourseReviewDto>>.Ok(courses, "Pending courses retrieved successfully."));
+    }
+
+    [HttpPut("courses/{id:int}/approve")]
+    public async Task<ActionResult<ApiResponse<object>>> ApproveCourse(int id, CancellationToken ct)
+    {
+        var adminId = GetCurrentUserId();
+        if (adminId is null)
+            return Unauthorized(ApiResponse<object>.Fail("Unable to identify the authenticated administrator."));
+
+        await _courseWorkflow.ApproveAsync(
+            adminId.Value, id, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        return Ok(ApiResponse<object>.Ok(new { }, "Course approved successfully."));
+    }
+
+    [HttpPut("courses/{id:int}/reject")]
+    public async Task<ActionResult<ApiResponse<object>>> RejectCourse(
+        int id,
+        [FromBody] CourseRejectionDto request,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.RejectionReason))
+            return BadRequest(ApiResponse<object>.Fail("A rejection reason is required."));
+
+        var adminId = GetCurrentUserId();
+        if (adminId is null)
+            return Unauthorized(ApiResponse<object>.Fail("Unable to identify the authenticated administrator."));
+
+        await _courseWorkflow.RejectAsync(
+            adminId.Value, id, request.RejectionReason, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        return Ok(ApiResponse<object>.Ok(new { }, "Course rejected successfully."));
+    }
 
     [HttpPatch("users/{id:int}/block")]
+
     public async Task<IActionResult> Block(int id, [FromBody] BlockUserRequestDto request, CancellationToken ct)
     {
         var adminId = GetCurrentUserId();
