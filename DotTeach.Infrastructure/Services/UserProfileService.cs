@@ -21,19 +21,9 @@ public class UserProfileService : IUserProfileService
         if (user is null)
             throw new NotFoundException(nameof(User), userId);
 
-        var bankDetails = await GetBankDetailsAsync(user, ct);
+        var bankDetails = user is Instructor instructor ? instructor.BankDetails : null;
 
-        return new UserProfileDto
-        {
-            UserID = user.UserID,
-            FullName = user.FullName,
-            Email = user.Email,
-            PhoneNumber = user.PhoneNumber,
-            Headline = user.Headline,
-            Bio = user.Bio,
-            ProfileImage = user.ProfileImage,
-            BankDetails = bankDetails
-        };
+        return MapToDto(user, bankDetails);
     }
 
     public async Task<UserProfileDto> UpdateProfileAsync(int userId, UpdateUserProfileDto request, CancellationToken ct = default)
@@ -49,40 +39,20 @@ public class UserProfileService : IUserProfileService
         user.ProfileImage = request.ProfileImage?.Trim() ?? string.Empty;
 
         string? bankDetails = null;
-        if (user.UserRole == UserRole.Instructor)
+        if (user is Instructor instructor)
         {
-            var instructor = await _unitOfWork.Repository<Instructor>()
-                .FirstOrDefaultAsync(i => i.UserID == userId, ct);
-            if (instructor is null)
-                throw new NotFoundException(nameof(Instructor), userId);
-
-            instructor.FullName = user.FullName;
-            instructor.PhoneNumber = user.PhoneNumber;
-            instructor.Headline = user.Headline;
-            instructor.Bio = user.Bio;
-            instructor.ProfileImage = user.ProfileImage;
             instructor.BankDetails = request.BankDetails?.Trim() ?? string.Empty;
-            _unitOfWork.Repository<Instructor>().Update(instructor);
             bankDetails = instructor.BankDetails;
         }
-        else
+        else if (user.UserRole == UserRole.Instructor)
         {
-            _unitOfWork.Repository<User>().Update(user);
+            throw new NotFoundException(nameof(Instructor), userId);
         }
 
+        _unitOfWork.Repository<User>().Update(user);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new UserProfileDto
-        {
-            UserID = user.UserID,
-            FullName = user.FullName,
-            Email = user.Email,
-            PhoneNumber = user.PhoneNumber,
-            Headline = user.Headline,
-            Bio = user.Bio,
-            ProfileImage = user.ProfileImage,
-            BankDetails = bankDetails
-        };
+        return MapToDto(user, bankDetails);
     }
 
     public async Task ChangePasswordAsync(int userId, ChangePasswordDto request, CancellationToken ct = default)
@@ -99,13 +69,15 @@ public class UserProfileService : IUserProfileService
         await _unitOfWork.SaveChangesAsync(ct);
     }
 
-    private async Task<string?> GetBankDetailsAsync(User user, CancellationToken ct)
+    private static UserProfileDto MapToDto(User user, string? bankDetails) => new()
     {
-        if (user.UserRole != UserRole.Instructor)
-            return null;
-
-        var instructor = await _unitOfWork.Repository<Instructor>()
-            .FirstOrDefaultAsync(i => i.UserID == user.UserID, ct);
-        return instructor?.BankDetails;
-    }
+        UserID = user.UserID,
+        FullName = user.FullName,
+        Email = user.Email,
+        PhoneNumber = user.PhoneNumber,
+        Headline = user.Headline,
+        Bio = user.Bio,
+        ProfileImage = user.ProfileImage,
+        BankDetails = bankDetails
+    };
 }
