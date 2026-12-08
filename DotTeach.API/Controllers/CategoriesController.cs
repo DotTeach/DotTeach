@@ -37,7 +37,7 @@ public class CategoriesController : ControllerBase
             ApiResponse<CategoryDto>.Ok(category, "Category created successfully."));
     }
 
-    [HttpPut("{id:short}")]
+    [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<ActionResult<ApiResponse<CategoryDto>>> Update(
         short id,
@@ -48,7 +48,7 @@ public class CategoriesController : ControllerBase
         return Ok(ApiResponse<CategoryDto>.Ok(category, "Category updated successfully."));
     }
 
-    [HttpDelete("{id:short}")]
+    [HttpDelete("{id:int}")]
     [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<ActionResult<ApiResponse<object>>> Delete(short id, CancellationToken ct)
     {

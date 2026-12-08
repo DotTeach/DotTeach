@@ -13,10 +13,37 @@ namespace DotTeach.API.Controllers;
 public class CoursesController : ControllerBase
 {
     private readonly ICourseBuilderService _courseBuilder;
+    private readonly ICourseWorkflowService _courseWorkflow;
+    private readonly ICourseCatalogService _courseCatalog;
 
-    public CoursesController(ICourseBuilderService courseBuilder)
+    public CoursesController(
+        ICourseBuilderService courseBuilder,
+        ICourseWorkflowService courseWorkflow,
+        ICourseCatalogService courseCatalog)
     {
         _courseBuilder = courseBuilder;
+        _courseWorkflow = courseWorkflow;
+        _courseCatalog = courseCatalog;
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<PagedResult<CourseCatalogItemDto>>>> GetCatalog(
+        [FromQuery] CourseCatalogFilterDto filter,
+        CancellationToken ct)
+    {
+        var courses = await _courseCatalog.GetCatalogAsync(filter, ct);
+        return Ok(ApiResponse<PagedResult<CourseCatalogItemDto>>.Ok(courses, "Courses retrieved successfully."));
+    }
+
+    [HttpGet("{id:int}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<CourseCatalogDetailsDto>>> GetCourseDetails(int id, CancellationToken ct)
+    {
+        var userId = GetCurrentInstructorId();
+        var isAdmin = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+        var course = await _courseCatalog.GetDetailsAsync(id, userId, isAdmin, ct);
+        return Ok(ApiResponse<CourseCatalogDetailsDto>.Ok(course, "Course retrieved successfully."));
     }
 
     [HttpPost]
@@ -57,6 +84,17 @@ public class CoursesController : ControllerBase
 
         await _courseBuilder.DeleteCourseAsync(instructorId.Value, id, ct);
         return Ok(ApiResponse<object>.Ok(new { }, "Course deleted successfully."));
+    }
+
+    [HttpPost("{id:int}/submit")]
+    public async Task<ActionResult<ApiResponse<object>>> SubmitCourse(int id, CancellationToken ct)
+    {
+        var instructorId = GetCurrentInstructorId();
+        if (instructorId is null)
+            return Unauthorized(ApiResponse<object>.Fail("Unable to identify the authenticated instructor."));
+
+        await _courseWorkflow.SubmitAsync(instructorId.Value, id, ct);
+        return Ok(ApiResponse<object>.Ok(new { }, "Course submitted for review successfully."));
     }
 
     [HttpPost("{id:int}/sections")]
