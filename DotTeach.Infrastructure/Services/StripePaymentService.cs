@@ -75,7 +75,8 @@ public class StripePaymentService : IPaymentService
             stripeEvent = EventUtility.ConstructEvent(
                 jsonPayload,
                 stripeSignature,
-                _stripeSettings.WebhookSecret);
+                _stripeSettings.WebhookSecret,
+                throwOnApiVersionMismatch: false);
         }
         catch (StripeException ex)
         {
