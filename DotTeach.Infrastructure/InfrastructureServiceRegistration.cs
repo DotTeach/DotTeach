@@ -35,6 +35,25 @@ public static class InfrastructureServiceRegistration
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IUserProfileService, UserProfileService>();
+        services.AddScoped<ICourseBuilderService, CourseBuilderService>();
+        services.AddScoped<ICourseWorkflowService, CourseWorkflowService>();
+        services.AddScoped<ICourseCatalogService, CourseCatalogService>();
+
+        var stripeSettings = new StripeSettings
+        {
+            SecretKey = configuration["StripeSettings:SecretKey"] ?? string.Empty,
+            PublishableKey = configuration["StripeSettings:PublishableKey"] ?? string.Empty,
+            WebhookSecret = configuration["StripeSettings:WebhookSecret"] ?? string.Empty,
+            Currency = configuration["StripeSettings:Currency"] ?? "usd"
+        };
+        services.AddSingleton(stripeSettings);
+
+        services.AddScoped<ICouponService, CouponService>();
+        services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IPaymentService, StripePaymentService>();
+
         return services;
     }
 }
