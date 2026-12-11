@@ -24,7 +24,13 @@ builder.Services.AddSingleton<IEmailService, EmailService>();
 builder.Services.AddHostedService<EmailBackgroundService>();
 
 builder.Services.AddScoped<IAdminModerationService, AdminModerationService>();
-
+builder.Services.AddScoped<IBadgeService, BadgeService>();
+builder.Services.AddScoped<ICourseCompletionService, CourseCompletionService>();
+builder.Services.AddScoped<IProgressService, ProgressService>();
+builder.Services.AddScoped<ICertificateService, CertificateService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<ILessonCommentService, LessonCommentService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

@@ -6,7 +6,7 @@ GO
 USE DotTeachLMS;
 GO
 
-/* ===================== MODULE 1 : AUTH & USER IDENTITY ===================== */
+/* ---------------------------------------------------------------- MODULE 1 : AUTH & USER IDENTITY ---------------------------------------------------------------- */
 
 CREATE TABLE dbo.Users (
     UserID         INT IDENTITY(1,1) NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE dbo.Admins (                                 -- TPT subtype (Admin 
 );
 GO
 
-/* ===================== MODULE 2 : COURSE CONTENT ===================== */
+/* ---------------------------------------------------------------- MODULE 2 : COURSE CONTENT ---------------------------------------------------------------- */
 
 CREATE TABLE dbo.Categories (
     CategoryID        SMALLINT IDENTITY(1,1) NOT NULL,
@@ -126,7 +126,7 @@ CREATE TABLE dbo.Lessons (
 );
 GO
 
-/* ===================== MODULE 3 : COMMERCE ===================== */
+/* ---------------------------------------------------------------- MODULE 3 : COMMERCE ---------------------------------------------------------------- */
 
 CREATE TABLE dbo.Coupons (
     CouponID           INT IDENTITY(1,1) NOT NULL,
@@ -222,7 +222,7 @@ CREATE TABLE dbo.Enrollments (
 );
 GO
 
-/* ===================== MODULE 4 : LEARNING ===================== */
+/* ---------------------------------------------------------------- MODULE 4 : LEARNING ---------------------------------------------------------------- */
 
 CREATE TABLE dbo.LessonProgress (
     UserID                   INT          NOT NULL,
@@ -307,7 +307,7 @@ CREATE TABLE dbo.LessonComments (
 );
 GO
 
-/* ===================== MODULE 5 : GAMIFICATION & AUDITING ===================== */
+/* ---------------------------------------------------------------- MODULE 5 : GAMIFICATION & AUDITING ---------------------------------------------------------------- */
 
 CREATE TABLE dbo.Badges (
     BadgeID      SMALLINT IDENTITY(1,1) NOT NULL,
@@ -352,7 +352,7 @@ BEGIN
 END;
 GO
 
-/* ===================== INDEXES (foreign keys and frequent searches, NFR-PER-04) ===================== */
+/* ---------------------------------------------------------------- INDEXES (foreign keys and frequent searches, NFR-PER-04) ---------------------------------------------------------------- */
 
 CREATE UNIQUE NONCLUSTERED INDEX UX_Enrollments_CertificateCode
     ON dbo.Enrollments (CertificateCode) WHERE CertificateCode IS NOT NULL;     -- unique once issued

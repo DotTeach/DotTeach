@@ -1,10 +1,10 @@
-﻿using System.Security.Claims;
 using DotTeach.Application.Common.Models;
 using DotTeach.Application.DTOs.Admin;
 using DotTeach.Application.DTOs.Courses;
 using DotTeach.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace DotTeach.API.Controllers;
 
@@ -60,7 +60,6 @@ public class AdminModerationController : ControllerBase
     }
 
     [HttpPatch("users/{id:int}/block")]
-
     public async Task<IActionResult> Block(int id, [FromBody] BlockUserRequestDto request, CancellationToken ct)
     {
         var adminId = GetCurrentUserId();
