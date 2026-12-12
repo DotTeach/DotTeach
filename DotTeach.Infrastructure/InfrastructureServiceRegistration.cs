@@ -22,7 +22,9 @@ public static class InfrastructureServiceRegistration
         var jwtSettings = new JwtSettings
         {
             SecretKey = configuration["JwtSettings:SecretKey"]
-                ?? throw new InvalidOperationException("JWT SecretKey is missing in configuration."),
+                ?? Environment.GetEnvironmentVariable("DOTTEACH_JWT_SECRET")
+                ?? throw new InvalidOperationException(
+                    "JWT SecretKey is missing. Set it in appsettings.json or the DOTTEACH_JWT_SECRET environment variable."),
             Issuer = configuration["JwtSettings:Issuer"] ?? "DotTeach.API",
             Audience = configuration["JwtSettings:Audience"] ?? "DotTeach.Client",
             ExpiryInMinutes = int.TryParse(configuration["JwtSettings:ExpiryInMinutes"], out var mins) ? mins : 60
@@ -53,6 +55,7 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<ICouponService, CouponService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IPaymentService, StripePaymentService>();
+        services.AddScoped<IQuizService, QuizService>();
 
         return services;
     }

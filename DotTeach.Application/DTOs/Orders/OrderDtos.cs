@@ -46,3 +46,11 @@ public class OrderItemDto
     public decimal InstructorShare { get; set; }
     public decimal PlatformFee { get; set; }
 }
+
+public class PaymentIntentResultDto
+{
+    public int OrderId { get; set; }
+    public decimal Amount { get; set; }
+    public string StripePaymentIntentId { get; set; } = string.Empty;
+    public string ClientSecret { get; set; } = string.Empty;
+}

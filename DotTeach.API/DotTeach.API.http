@@ -1,6 +1,37 @@
 @DotTeach.API_HostAddress = http://localhost:5298
 
-GET {{DotTeach.API_HostAddress}}/weatherforecast/
+### Register a new student
+POST {{DotTeach.API_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test Student",
+  "email": "student@test.com",
+  "password": "Pass@12345",
+  "role": 1
+}
+
+### Login
+POST {{DotTeach.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@test.com",
+  "password": "Pass@12345"
+}
+
+### Get current user (requires Authorization: Bearer <token>)
+GET {{DotTeach.API_HostAddress}}/api/auth/me
 Accept: application/json
 
-###
+### Get all categories (anonymous)
+GET {{DotTeach.API_HostAddress}}/api/categories
+Accept: application/json
+
+### Get course catalog (anonymous)
+GET {{DotTeach.API_HostAddress}}/api/courses?pageNumber=1&pageSize=10
+Accept: application/json
+
+### Get course details (anonymous)
+GET {{DotTeach.API_HostAddress}}/api/courses/1
+Accept: application/json

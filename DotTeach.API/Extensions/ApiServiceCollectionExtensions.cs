@@ -17,7 +17,9 @@ public static class ApiServiceCollectionExtensions
         services.AddEndpointsApiExplorer();
 
         var secretKey = configuration["JwtSettings:SecretKey"]
-            ?? throw new InvalidOperationException("JWT SecretKey is missing in configuration.");
+            ?? Environment.GetEnvironmentVariable("DOTTEACH_JWT_SECRET")
+            ?? throw new InvalidOperationException(
+                "JWT SecretKey is missing. Set it in appsettings.json or the DOTTEACH_JWT_SECRET environment variable.");
 
         services.AddAuthentication(options =>
         {
