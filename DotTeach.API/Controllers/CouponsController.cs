@@ -47,6 +47,35 @@ public class CouponsController : ControllerBase
         return Ok(ApiResponse<CouponValidationDto>.Ok(result, "Coupon is valid."));
     }
 
+
+
+    [HttpGet]
+    [Authorize(Roles = "Admin,SuperAdmin")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<CouponDto>>>> GetCoupons(CancellationToken ct)
+    {
+        var coupons = await _couponService.GetCouponsAsync(ct);
+        return Ok(ApiResponse<IReadOnlyList<CouponDto>>.Ok(coupons, "Coupons retrieved successfully."));
+    }
+
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
+    public async Task<ActionResult<ApiResponse<CouponDto>>> UpdateCoupon(
+        int id,
+        [FromBody] UpdateCouponDto request,
+        CancellationToken ct)
+    {
+        var coupon = await _couponService.UpdateCouponAsync(id, request, ct);
+        return Ok(ApiResponse<CouponDto>.Ok(coupon, "Coupon updated successfully."));
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
+    public async Task<ActionResult<ApiResponse<object>>> DeleteCoupon(int id, CancellationToken ct)
+    {
+        await _couponService.DeleteCouponAsync(id, ct);
+        return Ok(ApiResponse<object>.Ok(new { }, "Coupon deleted successfully."));
+    }
+
     private int? GetCurrentUserId()
     {
         var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");

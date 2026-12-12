@@ -151,4 +151,93 @@ public class CouponService : ICouponService
             IsValid = true
         };
     }
+
+    public async Task<IReadOnlyList<CouponDto>> GetCouponsAsync(CancellationToken ct = default)
+    {
+        return await _unitOfWork.Repository<Coupon>()
+            .Query()
+            .AsNoTracking()
+            .OrderByDescending(coupon => coupon.ExpiryDate)
+            .Select(coupon => new CouponDto
+            {
+                CouponId = coupon.CouponID,
+                Code = coupon.Code,
+                DiscountPercentage = coupon.DiscountPercentage,
+                DiscountAmount = coupon.DiscountAmount,
+                ExpiryDate = coupon.ExpiryDate,
+                MaxUses = coupon.MaxUses,
+                UsedCount = coupon.UsedCount,
+                CourseId = coupon.CourseID
+            })
+            .ToListAsync(ct);
+    }
+
+    public async Task<CouponDto> UpdateCouponAsync(
+        int couponId,
+        UpdateCouponDto request,
+        CancellationToken ct = default)
+    {
+        var coupon = await _unitOfWork.Repository<Coupon>().GetByIdAsync(couponId);
+        if (coupon is null)
+            throw new NotFoundException(nameof(Coupon), couponId);
+
+        var isPercentage = request.DiscountPercentage > 0
+            && request.DiscountPercentage <= 100
+            && request.DiscountAmount == 0;
+        var isFixed = request.DiscountAmount > 0 && request.DiscountPercentage == 0;
+
+        if (!isPercentage && !isFixed)
+            throw new BadRequestException(
+                "Specify either DiscountPercentage (between 0.01 and 100) or DiscountAmount (> 0), not both.");
+
+        if (request.MaxUses < coupon.UsedCount)
+            throw new BadRequestException("MaxUses cannot be lower than UsedCount.");
+
+        if (request.CourseId.HasValue)
+        {
+            var courseExists = await _unitOfWork.Repository<Course>()
+                .AnyAsync(course => course.CourseID == request.CourseId.Value, ct);
+            if (!courseExists)
+                throw new NotFoundException(nameof(Course), request.CourseId.Value);
+        }
+
+        coupon.DiscountPercentage = request.DiscountPercentage;
+        coupon.DiscountAmount = request.DiscountAmount;
+        coupon.ExpiryDate = request.ExpiryDate.Kind == DateTimeKind.Utc
+            ? request.ExpiryDate
+            : request.ExpiryDate.ToUniversalTime();
+        coupon.MaxUses = request.MaxUses;
+        coupon.CourseID = request.CourseId;
+
+        _unitOfWork.Repository<Coupon>().Update(coupon);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return new CouponDto
+        {
+            CouponId = coupon.CouponID,
+            Code = coupon.Code,
+            DiscountPercentage = coupon.DiscountPercentage,
+            DiscountAmount = coupon.DiscountAmount,
+            ExpiryDate = coupon.ExpiryDate,
+            MaxUses = coupon.MaxUses,
+            UsedCount = coupon.UsedCount,
+            CourseId = coupon.CourseID
+        };
+    }
+
+    public async Task DeleteCouponAsync(int couponId, CancellationToken ct = default)
+    {
+        var coupon = await _unitOfWork.Repository<Coupon>().GetByIdAsync(couponId);
+        if (coupon is null)
+            throw new NotFoundException(nameof(Coupon), couponId);
+
+        var hasOrders = await _unitOfWork.Repository<Order>()
+            .AnyAsync(order => order.CouponID == couponId, ct);
+        if (coupon.UsedCount > 0 || hasOrders)
+            throw new BadRequestException("Coupons that are linked to orders cannot be deleted.");
+
+        _unitOfWork.Repository<Coupon>().Remove(coupon);
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
+
 }

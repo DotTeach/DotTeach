@@ -23,6 +23,24 @@ public class CreateCouponDto
     public int? CourseId { get; set; }
 }
 
+
+public class UpdateCouponDto
+{
+    [Range(0, 100)]
+    public decimal DiscountPercentage { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal DiscountAmount { get; set; }
+
+    [Required]
+    public DateTime ExpiryDate { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int MaxUses { get; set; }
+
+    public int? CourseId { get; set; }
+}
+
 public class CouponDto
 {
     public int CouponId { get; set; }
