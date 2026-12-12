@@ -46,6 +46,30 @@ public class OrdersController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<OrderHistoryDto>>.Ok(orders, "Orders retrieved successfully."));
     }
 
+    [HttpGet("{id:int}")]
+    [Authorize]
+    public async Task<ActionResult<ApiResponse<OrderHistoryDto>>> GetOrderById(int id, CancellationToken ct)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized(ApiResponse<OrderHistoryDto>.Fail("Unable to identify the authenticated user."));
+
+        var order = await _orderService.GetOrderByIdAsync(userId.Value, id, ct);
+        return Ok(ApiResponse<OrderHistoryDto>.Ok(order, "Order retrieved successfully."));
+    }
+
+    [HttpPost("{id:int}/create-payment-intent")]
+    [Authorize(Roles = "Student,Instructor")]
+    public async Task<ActionResult<ApiResponse<PaymentIntentResultDto>>> CreatePaymentIntent(int id, CancellationToken ct)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized(ApiResponse<PaymentIntentResultDto>.Fail("Unable to identify the authenticated user."));
+
+        var result = await _orderService.CreatePaymentIntentForOrderAsync(userId.Value, id, ct);
+        return Ok(ApiResponse<PaymentIntentResultDto>.Ok(result, "Payment intent created successfully."));
+    }
+
     private int? GetCurrentUserId()
     {
         var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");

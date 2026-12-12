@@ -107,16 +107,20 @@ public class OrderService : IOrderService
         }
 
         var finalAmount = totalAmount - discountAmount;
-        if (finalAmount <= 0)
-            throw new BadRequestException("Order final amount must be greater than zero for Stripe payment.");
+        if (finalAmount < 0)
+            finalAmount = 0m;
+
+        var isFreeOrder = finalAmount == 0m;
+        var now = DateTime.UtcNow;
 
         var order = new Order
         {
             UserID = userId,
             TotalAmount = totalAmount,
             DiscountAmount = discountAmount,
-            PaymentStatus = PaymentStatus.Pending,
-            CreatedAt = DateTime.UtcNow,
+            PaymentStatus = isFreeOrder ? PaymentStatus.Paid : PaymentStatus.Pending,
+            CreatedAt = now,
+            PaidAt = isFreeOrder ? now : null,
             CouponID = coupon?.CouponID,
             OrderItems = courses.Select(course =>
             {
@@ -136,20 +140,45 @@ public class OrderService : IOrderService
         };
 
         await _unitOfWork.BeginTransactionAsync(ct);
-        string clientSecret;
+        string? clientSecret = null;
         try
         {
             await _unitOfWork.Repository<Order>().AddAsync(order, ct);
             await _unitOfWork.SaveChangesAsync(ct);
 
-            var (paymentIntentId, secret) = await _paymentService.CreatePaymentIntentAsync(
-                finalAmount, order.OrderID, userId, ct);
+            if (isFreeOrder)
+            {
+                if (coupon is not null)
+                {
+                    coupon.UsedCount += 1;
+                    _unitOfWork.Repository<Coupon>().Update(coupon);
+                }
 
-            order.StripePaymentIntentId = paymentIntentId;
-            _unitOfWork.Repository<Order>().Update(order);
+                foreach (var item in order.OrderItems)
+                {
+                    var enrollment = new Enrollment
+                    {
+                        UserID = userId,
+                        CourseID = item.CourseID,
+                        OrderItemID = item.OrderItemID,
+                        EnrolledAt = now,
+                        Status = EnrollmentStatus.Active
+                    };
+
+                    await _unitOfWork.Repository<Enrollment>().AddAsync(enrollment, ct);
+                }
+            }
+            else
+            {
+                var (paymentIntentId, secret) = await _paymentService.CreatePaymentIntentAsync(
+                    finalAmount, order.OrderID, userId, ct);
+
+                order.StripePaymentIntentId = paymentIntentId;
+                _unitOfWork.Repository<Order>().Update(order);
+                clientSecret = secret;
+            }
+
             await _unitOfWork.CommitTransactionAsync(ct);
-
-            clientSecret = secret;
         }
         catch
         {
@@ -166,8 +195,8 @@ public class OrderService : IOrderService
             DiscountAmount = order.DiscountAmount,
             FinalAmount = finalAmount,
             PaymentStatus = order.PaymentStatus.ToString(),
-            StripePaymentIntentId = order.StripePaymentIntentId!,
-            ClientSecret = clientSecret,
+            StripePaymentIntentId = order.StripePaymentIntentId ?? string.Empty,
+            ClientSecret = clientSecret ?? string.Empty,
             Items = order.OrderItems.Select(item => new OrderItemDto
             {
                 OrderItemId = item.OrderItemID,
@@ -210,5 +239,70 @@ public class OrderService : IOrderService
                 }).ToList()
             })
             .ToListAsync(ct);
+    }
+
+    public async Task<OrderHistoryDto> GetOrderByIdAsync(
+        int userId,
+        int orderId,
+        CancellationToken ct = default)
+    {
+        var order = await _unitOfWork.Repository<Order>()
+            .Query()
+            .AsNoTracking()
+            .Include(o => o.Coupon)
+            .Include(o => o.OrderItems)
+            .ThenInclude(item => item.Course)
+            .FirstOrDefaultAsync(o => o.OrderID == orderId && o.UserID == userId, ct)
+            ?? throw new NotFoundException(nameof(Order), orderId);
+
+        return new OrderHistoryDto
+        {
+            OrderId = order.OrderID,
+            TotalAmount = order.TotalAmount,
+            DiscountAmount = order.DiscountAmount,
+            FinalAmount = order.FinalAmount,
+            PaymentStatus = order.PaymentStatus.ToString(),
+            CouponCode = order.Coupon?.Code,
+            CreatedAt = order.CreatedAt,
+            PaidAt = order.PaidAt,
+            Items = order.OrderItems.Select(item => new OrderItemDto
+            {
+                OrderItemId = item.OrderItemID,
+                CourseId = item.CourseID,
+                CourseTitle = item.Course.Title,
+                UnitPrice = item.UnitPrice,
+                InstructorShare = item.InstructorShare,
+                PlatformFee = item.PlatformFee
+            }).ToList()
+        };
+    }
+
+    public async Task<PaymentIntentResultDto> CreatePaymentIntentForOrderAsync(
+        int userId,
+        int orderId,
+        CancellationToken ct = default)
+    {
+        var order = await _unitOfWork.Repository<Order>()
+            .Query()
+            .FirstOrDefaultAsync(o => o.OrderID == orderId && o.UserID == userId, ct)
+            ?? throw new NotFoundException(nameof(Order), orderId);
+
+        if (order.PaymentStatus == PaymentStatus.Paid)
+            throw new ConflictException("This order has already been paid.");
+
+        var (paymentIntentId, clientSecret) = await _paymentService.CreatePaymentIntentAsync(
+            order.FinalAmount, order.OrderID, userId, ct);
+
+        order.StripePaymentIntentId = paymentIntentId;
+        _unitOfWork.Repository<Order>().Update(order);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return new PaymentIntentResultDto
+        {
+            OrderId = order.OrderID,
+            Amount = order.FinalAmount,
+            StripePaymentIntentId = paymentIntentId,
+            ClientSecret = clientSecret
+        };
     }
 }

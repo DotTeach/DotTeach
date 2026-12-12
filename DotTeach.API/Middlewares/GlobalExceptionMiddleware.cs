@@ -34,23 +34,20 @@ public class GlobalExceptionMiddleware
 
     private async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
-        int statusCode = StatusCodes.Status500InternalServerError;
-        string message = "An unexpected internal server error occurred.";
-        List<string>? errors = null;
+        var (statusCode, message, errors, shouldLogAsError) = MapException(exception);
 
-        if (exception is BaseAppException appException)
+        if (shouldLogAsError)
         {
-            statusCode = appException.StatusCode;
-            message = appException.Message;
-            errors = appException.Errors;
+            _logger.LogError(exception, "Unhandled exception occurred: {Message}", exception.Message);
         }
         else
         {
-            _logger.LogError(exception, "Unhandled exception occurred: {Message}", exception.Message);
-            if (_env.IsDevelopment())
-            {
-                errors = new List<string> { exception.Message };
-            }
+            _logger.LogWarning(exception, "Handled exception occurred: {Message}", exception.Message);
+        }
+
+        if (_env.IsDevelopment() && errors is null && shouldLogAsError)
+        {
+            errors = new List<string> { exception.Message };
         }
 
         context.Response.ContentType = "application/json";
@@ -60,5 +57,51 @@ public class GlobalExceptionMiddleware
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
         await context.Response.WriteAsync(JsonSerializer.Serialize(response, options));
+    }
+
+    private static (int StatusCode, string Message, List<string>? Errors, bool ShouldLogAsError) MapException(Exception exception)
+    {
+        if (exception is BaseAppException appException)
+        {
+            return (appException.StatusCode, appException.Message, appException.Errors, false);
+        }
+
+        return exception switch
+        {
+            // Validation / bad request exceptions thrown by application/domain code.
+            ArgumentException ex => (
+                StatusCodes.Status400BadRequest,
+                ex.Message,
+                new List<string> { ex.Message },
+                false),
+
+            // Authentication failures thrown by application/domain code.
+            UnauthorizedAccessException ex => (
+                StatusCodes.Status401Unauthorized,
+                ex.Message,
+                new List<string> { ex.Message },
+                false),
+
+            KeyNotFoundException ex => (
+                StatusCodes.Status404NotFound,
+                ex.Message,
+                new List<string> { ex.Message },
+                false),
+
+            NotSupportedException ex => (
+                StatusCodes.Status400BadRequest,
+                ex.Message,
+                new List<string> { ex.Message },
+                false),
+
+            // Keep unexpected runtime/configuration problems as 500.
+            // Example: "Stripe SecretKey is not configured." should be fixed in configuration,
+            // not returned as a client-side 400.
+            _ => (
+                StatusCodes.Status500InternalServerError,
+                "An unexpected internal server error occurred.",
+                null,
+                true)
+        };
     }
 }
