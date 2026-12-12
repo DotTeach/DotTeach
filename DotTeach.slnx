@@ -3,4 +3,5 @@
   <Project Path="DotTeach.Application/DotTeach.Application.csproj" />
   <Project Path="DotTeach.Domain/DotTeach.Domain.csproj" />
   <Project Path="DotTeach.Infrastructure/DotTeach.Infrastructure.csproj" />
+  <Project Path="DotTeach.Tests/DotTeach.Tests.csproj" />
 </Solution>
