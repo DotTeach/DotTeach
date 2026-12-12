@@ -2,6 +2,7 @@ using DotTeach.Application.Common.Models;
 using DotTeach.Application.DTOs.Admin;
 using DotTeach.Application.DTOs.Courses;
 using DotTeach.Application.Interfaces;
+using DotTeach.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -15,11 +16,16 @@ public class AdminModerationController : ControllerBase
 {
     private readonly IAdminModerationService _service;
     private readonly ICourseWorkflowService _courseWorkflow;
+    private readonly IAdminManagementService _management;
 
-    public AdminModerationController(IAdminModerationService service, ICourseWorkflowService courseWorkflow)
+    public AdminModerationController(
+        IAdminModerationService service,
+        ICourseWorkflowService courseWorkflow,
+        IAdminManagementService management)
     {
         _service = service;
         _courseWorkflow = courseWorkflow;
+        _management = management;
     }
 
     [HttpGet("courses/pending")]
@@ -83,6 +89,33 @@ public class AdminModerationController : ControllerBase
     public async Task<IActionResult> GetAuditLogs(
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] int? adminId = null, CancellationToken ct = default)
         => Ok(await _service.GetAuditLogsAsync(page, pageSize, adminId, ct));
+
+
+
+    [HttpGet("users")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<AdminUserListItemDto>>>> GetUsers(
+        [FromQuery] UserRole? role = null,
+        [FromQuery] bool? isBlocked = null,
+        [FromQuery] string? search = null,
+        CancellationToken ct = default)
+    {
+        var users = await _management.GetUsersAsync(role, isBlocked, search, ct);
+        return Ok(ApiResponse<IReadOnlyList<AdminUserListItemDto>>.Ok(users, "Users retrieved successfully."));
+    }
+
+    [HttpGet("users/{id:int}")]
+    public async Task<ActionResult<ApiResponse<AdminUserDetailsDto>>> GetUserDetails(int id, CancellationToken ct)
+    {
+        var user = await _management.GetUserDetailsAsync(id, ct);
+        return Ok(ApiResponse<AdminUserDetailsDto>.Ok(user, "User details retrieved successfully."));
+    }
+
+    [HttpGet("dashboard")]
+    public async Task<ActionResult<ApiResponse<AdminDashboardStatsDto>>> GetDashboard(CancellationToken ct)
+    {
+        var stats = await _management.GetDashboardStatsAsync(ct);
+        return Ok(ApiResponse<AdminDashboardStatsDto>.Ok(stats, "Admin dashboard retrieved successfully."));
+    }
 
     private int? GetCurrentUserId()
     {

@@ -97,7 +97,7 @@ public class CourseCatalogService : ICourseCatalogService
         var course = await _unitOfWork.Repository<Course>()
             .Query()
             .AsNoTracking()
-            .Where(item => item.CourseID == courseId && item.Status == CourseStatus.Approved)
+            .Where(item => item.CourseID == courseId)
             .Include(item => item.Category)
             .Include(item => item.Instructor)
             .Include(item => item.Sections)
@@ -107,7 +107,14 @@ public class CourseCatalogService : ICourseCatalogService
         if (course is null)
             throw new NotFoundException(nameof(Course), courseId);
 
-        var canViewAllLessons = isAdmin || viewerUserId == course.InstructorID;
+        var isOwner = viewerUserId.HasValue && viewerUserId.Value == course.InstructorID;
+
+        // Public users and students may only view approved courses. The owning instructor
+        // and admins may view draft, pending, and rejected courses for management/review.
+        if (course.Status != CourseStatus.Approved && !isOwner && !isAdmin)
+            throw new NotFoundException(nameof(Course), courseId);
+
+        var canViewAllLessons = isAdmin || isOwner;
         if (!canViewAllLessons && viewerUserId.HasValue)
         {
             canViewAllLessons = await _unitOfWork.Repository<Enrollment>()

@@ -42,6 +42,8 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<ICourseBuilderService, CourseBuilderService>();
         services.AddScoped<ICourseWorkflowService, CourseWorkflowService>();
         services.AddScoped<ICourseCatalogService, CourseCatalogService>();
+        services.AddScoped<IInstructorDashboardService, InstructorDashboardService>();
+        services.AddScoped<IAdminManagementService, AdminManagementService>();
 
         var stripeSettings = new StripeSettings
         {
