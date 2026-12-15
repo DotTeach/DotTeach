@@ -56,11 +56,7 @@ Settings are in `DotTeach.API/appsettings.json`:
 | `StripeSettings` | Stripe keys (needed for paid courses) |
 | `EmailSettings` | SMTP settings (`Enabled` is `false` by default) |
 
-## Tests
 
-```bash
-dotnet test
-```
 
 ## Documentation
 
