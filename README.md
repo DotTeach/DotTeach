@@ -1,7 +1,8 @@
 # DotTeach
-DEPI final garduation project main repository.
 
-**DotTeach** is an online learning platform where instructors publish video courses, and students enroll, learn, take quizzes, track their progress and earn verifiable certificates. It is the graduation project of the **DEPI (Digital Egypt Pioneers Initiative) - Full Stack .NET** track, group **SWD5_S4**.
+**DotTeach** is an online learning platform where instructors publish video courses, and students enroll, learn, take quizzes, track their progress and earn certificates.
+
+Graduation project of the **DEPI (Digital Egypt Pioneers Initiative) - Full Stack .NET** track, group **GIZ5_SWD5_S4**.
 
 ## Team
 
@@ -12,36 +13,57 @@ DEPI final garduation project main repository.
 | Omar Mohamed | Team Member |
 | Sagda Mohamed | Team Member |
 
-## Planned Features
+## Features
 
-- Student, Instructor and Administrator roles
-- Course catalogue with search and filters
-- Instructor dashboard: courses, sections, lessons and secure video upload
-- Free and paid courses (Stripe test mode)
-- Progress tracking and quizzes
-- PDF certificates with public verification
-- Admin panel: user management, course approval, analytics
+- Student, Instructor, Admin and SuperAdmin roles with JWT authentication
+- Course catalog with categories, search and filters
+- Course builder (sections, lessons, video upload) with an admin approval workflow
+- Orders, coupons and Stripe payments (test mode)
+- Progress tracking, quizzes and PDF certificates
+- Reviews, lesson comments and wishlist
+- XP, streaks and badges
+- Instructor and admin dashboards, audit log
 
-## Technology (planned)
+## Technologies
 
-ASP.NET Core MVC, Entity Framework Core, SQL Server, ASP.NET Core Identity, Azure Blob Storage, Stripe, Bootstrap 5, jQuery, Video.js, Chart.js, iTextSharp. Architecture: N-Tier with Repository and Unit of Work patterns.
+ASP.NET Core Web API (.NET 10), Entity Framework Core, SQL Server, JWT, BCrypt, Stripe.net, QuestPDF, Swagger, xUnit and Moq.
+Architecture: Clean Architecture (API, Application, Domain, Infrastructure) with Repository and Unit of Work patterns.
+
+## Requirements
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- SQL Server (the default connection string uses LocalDB)
+
+## Run
+
+```bash
+dotnet restore
+dotnet run --project DotTeach.API --launch-profile https
+```
+
+- Swagger UI: `https://localhost:7072/swagger`
+- The database is created and migrated automatically on startup, and categories, badges and a default admin are seeded.
+- Default admin (Development): `admin@dotteach.com` / `Admin@12345`
+
+## Configuration
+
+Settings are in `DotTeach.API/appsettings.json`:
+
+| Section | Purpose |
+|---|---|
+| `ConnectionStrings:DefaultConnection` | SQL Server connection |
+| `JwtSettings` | JWT secret, issuer, audience, expiry |
+| `StripeSettings` | Stripe keys (needed for paid courses) |
+| `EmailSettings` | SMTP settings (`Enabled` is `false` by default) |
+
+## Tests
+
+```bash
+dotnet test
+```
 
 ## Documentation
 
-All project documents are in the [`docs`](docs/README.md) folder.
-
-| Phase | Link |
-|---|---|
-| Project Planning and Management | [docs/01-project-planning-management]() |
-| Literature Review | [docs/02-literature-review](docs/02-literature-review) |
-| Requirements Gathering | [docs/03-requirements-gathering](docs/03-requirements-gathering) |
-
-## Repository Workflow
-
-- `main` holds reviewed, working work only.
-- New work is done on `feature/<module>-<description>` or `docs/<topic>` branches and merged through pull requests reviewed by another member.
-- Commit messages are short, meaningful and in the imperative.
-
-## Installation and Running
-
-Instructions will be added with the implementation phase (installation steps, system requirements, configuration and execution guide).
+- API documentation: `DotTeach-API-Documentation.pdf`
+- Project documentation: `DotTeach-Project-Documentation.pdf`
+- Requirements, diagrams and planning: [docs](docs)
